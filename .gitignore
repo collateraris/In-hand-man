@@ -1,0 +1,14 @@
+.venv/
+.venv-*/
+external/
+checkpoints/
+artifacts/
+logs/
+install-plan.json
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.DS_Store
+Thumbs.db
