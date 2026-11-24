@@ -8,6 +8,7 @@ environment. Only presentation, controls and measurements are added here.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import hashlib
 import math
 import os
@@ -75,12 +76,22 @@ class DemoPanel:
     def __init__(self):
         import omni.ui as ui
 
+        for title in ("Simulation Settings", "IsaacLab", "Content", "Console"):
+            existing = ui.Workspace.get_window(title)
+            if existing:
+                existing.visible = False
         self.paused = False
         self.reset_requested = False
         self.goal_requested = False
-        self.window = ui.Window("In-hand manipulation | Demo 01", width=370, height=310)
+        self.stop_requested = False
+        self.window = ui.Window(
+            "In-hand manipulation | Demo 01",
+            width=350,
+            height=340,
+            dock_preference=ui.DockPreference.RIGHT_TOP,
+        )
         with self.window.frame:
-            with ui.VStack(spacing=9, style={"margin": 12}):
+            with ui.VStack(spacing=6):
                 ui.Label("ALLEGRO / CUBE REORIENTATION", height=24)
                 ui.Label("Pretrained NVIDIA policy | 16 joints | PhysX", height=20)
                 ui.Label(
@@ -91,7 +102,20 @@ class DemoPanel:
                     ui.Button("Pause / resume", clicked_fn=self.toggle_pause)
                     ui.Button("Reset grasp", clicked_fn=self.request_reset)
                 ui.Button("New target orientation", height=30, clicked_fn=self.request_goal)
-                ui.Label("Metrics: artifacts/latest/metrics.json", height=20)
+                ui.Button("Stop demo", height=30, clicked_fn=self.request_stop)
+        asyncio.ensure_future(self._dock_panel())
+
+    async def _dock_panel(self):
+        import omni.kit.app
+        import omni.ui as ui
+
+        for _ in range(3):
+            await omni.kit.app.get_app().next_update_async()
+        panel = ui.Workspace.get_window(self.window.title)
+        properties = ui.Workspace.get_window("Property")
+        if panel and properties:
+            panel.dock_in(properties, ui.DockPosition.SAME, 1.0)
+            panel.focus()
 
     def toggle_pause(self):
         self.paused = not self.paused
@@ -101,6 +125,9 @@ class DemoPanel:
 
     def request_goal(self):
         self.goal_requested = True
+
+    def request_stop(self):
+        self.stop_requested = True
 
     def update(self, step: int, error: float, metrics: DemoMetrics):
         report = metrics.report()
@@ -178,6 +205,7 @@ def run(args: argparse.Namespace, digest: str) -> int:
 
         cfg = parse_env_cfg(TASK, device=args.device, num_envs=1)
         cfg.seed = args.seed
+        cfg.ui_window_class_type = None
         # A single scene needs no Fabric cloning; this avoids Isaac Sim's
         # single-environment clone error without changing contact dynamics.
         cfg.scene.clone_in_fabric = False
@@ -210,7 +238,11 @@ def run(args: argparse.Namespace, digest: str) -> int:
 
         print(f"[DEMO] {TASK}; seed={args.seed}; control_dt={env.step_dt:.5f}s", flush=True)
         step = 0
-        while app.is_running() and (args.steps == 0 or step < args.steps):
+        while (
+            app.is_running()
+            and (args.steps == 0 or step < args.steps)
+            and (panel is None or not panel.stop_requested)
+        ):
             started = time.perf_counter()
             if panel is not None:
                 if panel.reset_requested:
