@@ -38,8 +38,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run-learning.ps1 -AcceptEula 
 # Кубик массой 80 г вместо исходных 40 г; результаты в отдельной папке.
 powershell -ExecutionPolicy Bypass -File .\scripts\run-learning.ps1 -AcceptEula -CubeMass 0.08 -OutputDir artifacts\learning-mass-80g
 
-# Уменьшаем трение кончиков. Оставляем остальные параметры исходными.
-powershell -ExecutionPolicy Bypass -File .\scripts\run-learning.ps1 -AcceptEula -TipFriction 0.3 -OutputDir artifacts\learning-low-friction
+# Увеличиваем трение ладони и смотрим, хватает ли момента для поворота.
+powershell -ExecutionPolicy Bypass -File .\scripts\run-learning.ps1 -AcceptEula -PalmFriction 0.25 -OutputDir artifacts\learning-high-palm-friction
 
 # Меняем номинальное сжатие в контроллере balanced.
 powershell -ExecutionPolicy Bypass -File .\scripts\run-learning.ps1 -AcceptEula -GripForce 0.35 -OutputDir artifacts\learning-grip-035n
@@ -288,7 +288,7 @@ contact_yaw = measured_yaw + lead
 
 1. Поставьте небольшую цель, например 15°. Сравните заданный угол и измеренную ориентацию кубика.
 2. Измените скорость движения пальцев. Отметьте, когда отслеживание начинает запаздывать или появляются рывки.
-3. Уменьшите трение кончиков. Посмотрите, как палец продолжает двигаться, а кубик реагирует слабее.
+3. Для опыта со скользкими боковыми контактами задайте в `config.py` `tip_friction=0.3` и `cube_friction=0.3`. У материалов подушечек выбран режим `max`, поэтому при исходном `cube_friction=1.0` снижение только `tip_friction` до 0,3 оставляет эффективный коэффициент равным 1,0. [Правила сочетания материалов в PhysX](https://nvidia-omniverse.github.io/PhysX/physx/5.1.0/_build/physx/latest/struct_px_combine_mode.html)
 4. Увеличьте трение ладони. Проверьте, достаточно ли того же усилия приводов для поворота.
 5. Измените жёсткость, затем демпфирование. Сравните скорость реакции и колебания при контакте.
 6. Увеличьте массу кубика. Геометрическая IK останется той же, а динамический результат изменится.
